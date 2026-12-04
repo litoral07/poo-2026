@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "id": 1,
+    "descricao": "consulta",
+    "valor": 250.0
+  },
+  {
+    "id": 2,
+    "descricao": "exame de próstata",
+    "valor": 100.0
+  }
+]

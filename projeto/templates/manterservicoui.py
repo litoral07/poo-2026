@@ -23,6 +23,7 @@ class ManterServicoUI:
         descr = st.text_input("Informe a descrição")
         valor = st.text_input("Informe o valor")
         if st.button("Inserir"):
+            valor = valor.replace('.', '').replace(',', '.')
             Service.servico_inserir(descr, float(valor))
             st.success("Serviço inserido com sucesso")
             time.sleep(2)

@@ -9,10 +9,10 @@ from model.atendimento import Atendimento
 from dao_json.atendimentodao import AtendimentoDAO
 from model.profissional import Profissional
 from dao_json.profissionaldao import ProfissionalDAO
-
-
+ 
+ 
 class Service:
-
+ 
     @staticmethod
     def _validar_email_cliente(email, cliente_id=None):
         email_normalizado = email.strip().casefold()
@@ -22,46 +22,49 @@ class Service:
              if cliente.get_id() == cliente_id),
             None
         )
-
+ 
         if email_normalizado == "admin" and not (
             cliente_atual
             and cliente_atual.get_email().strip().casefold() == "admin"
         ):
             raise ValueError("O e-mail 'admin' é reservado ao administrador.")
-
+ 
         if any(
             cliente.get_id() != cliente_id
             and cliente.get_email().strip().casefold() == email_normalizado
             for cliente in clientes
         ):
             raise ValueError("Já existe um cliente com este e-mail.")
-
+ 
         if any(
             profissional.get_email().strip().casefold() == email_normalizado
             for profissional in Service.profissional_listar()
         ):
             raise ValueError("Já existe um profissional com este e-mail.")
-
+ 
     @staticmethod
-    def cliente_inserir(nome, email, fone, senha):
-        cliente = Cliente(0, nome, email, fone, senha)
+    def cliente_inserir(nome, email, fone, senha, foto=None):
+        cliente = Cliente(0, nome, email, fone, senha, foto)
         Service._validar_email_cliente(cliente.get_email())
         ClienteDAO().inserir(cliente)
-
+ 
     @staticmethod
     def cliente_listar():
         return ClienteDAO().listar()
-
+ 
     @staticmethod
     def cliente_listar_id(id):
         return ClienteDAO().listar_id(id)
-
+ 
     @staticmethod
-    def cliente_atualizar(id, nome, email, fone, senha):
-        cliente = Cliente(id, nome, email, fone, senha)
+    def cliente_atualizar(id, nome, email, fone, senha, foto=None):
+        if foto is None:  # sem foto nova: mantém a atual
+            atual = Service.cliente_listar_id(id)
+            foto = atual.get_foto() if atual else None
+        cliente = Cliente(id, nome, email, fone, senha, foto)
         Service._validar_email_cliente(cliente.get_email(), id)
         ClienteDAO().atualizar(cliente)
-
+ 
     @staticmethod
     def cliente_excluir(id):
         if any(
@@ -72,41 +75,41 @@ class Service:
                 "Não é possível excluir um cliente com horário agendado."
             )
         ClienteDAO().excluir(id)
-
+ 
     @staticmethod
     def cliente_criar_admin():
         for cliente in Service.cliente_listar():
             if cliente.get_email().strip().casefold() == "admin":
                 return
         ClienteDAO().inserir(Cliente(0, "admin", "admin", "fone", "1234"))
-
+ 
     @staticmethod
     def cliente_autenticar(email, senha):
         for cliente in Service.cliente_listar():
             if cliente.get_email() == email and cliente.get_senha() == senha:
                 return {"id": cliente.get_id(), "nome": cliente.get_nome()}
         return None
-
+ 
     @staticmethod
     def servico_inserir(descricao, valor):
         ServicoDAO().inserir(Servico(0, descricao, valor))
-
+ 
     @staticmethod
     def servico_listar():
         return ServicoDAO().listar()
-
+ 
     @staticmethod
     def servico_listar_id(id):
         return ServicoDAO().listar_id(id)
-
+ 
     @staticmethod
     def servico_atualizar(id, descricao, valor):
         ServicoDAO().atualizar(Servico(id, descricao, valor))
-
+ 
     @staticmethod
     def servico_excluir(id):
         ServicoDAO().excluir(id)
-
+ 
     @staticmethod
     def _validar_conflito_horario(data, id_profissional, horario_id=None):
         if any(
@@ -118,7 +121,7 @@ class Service:
             raise ValueError(
                 "Já existe um horário nesta data e hora para este profissional."
             )
-
+ 
     @staticmethod
     def horario_inserir(
         data, confirmado, id_cliente, id_servico, id_profissional=0
@@ -134,15 +137,15 @@ class Service:
             horario.get_data(), horario.get_id_profissional()
         )
         HorarioDAO().inserir(horario)
-
+ 
     @staticmethod
     def horario_listar():
         return HorarioDAO().listar()
-
+ 
     @staticmethod
     def horario_listar_id(id):
         return HorarioDAO().listar_id(id)
-
+ 
     @staticmethod
     def horario_atualizar(
         id, data, confirmado, id_cliente, id_servico, id_profissional=0
@@ -158,7 +161,7 @@ class Service:
             horario.get_data(), horario.get_id_profissional(), id
         )
         HorarioDAO().atualizar(horario)
-
+ 
     @staticmethod
     def horario_excluir(id):
         horario = Service.horario_listar_id(id)
@@ -167,7 +170,7 @@ class Service:
                 "Não é possível excluir um horário já agendado por um cliente."
             )
         HorarioDAO().excluir(id)
-
+ 
     @staticmethod
     def horario_listar_disponiveis(id_profissional):
         agora = datetime.datetime.now()
@@ -179,7 +182,7 @@ class Service:
             and h.get_id_profissional() == id_profissional
         ]
         return sorted(horarios, key=lambda h: h.get_data())
-
+ 
     @staticmethod
     def horario_abrir_minha_agenda(
         data, horario_inicio, horario_fim, intervalo, id_profissional
@@ -190,16 +193,16 @@ class Service:
         data_fim = datetime.datetime.strptime(
             data + " " + horario_fim, "%d/%m/%Y %H:%M"
         )
-
+ 
         if intervalo <= 0:
             raise ValueError("O intervalo deve ser maior que zero.")
         if data_fim < data_inicio:
             raise ValueError("O horário final deve ser posterior ao inicial.")
-
+ 
         delta = datetime.timedelta(minutes=intervalo)
         atual = data_inicio
         horarios = []
-
+ 
         while atual <= data_fim:
             horario = Horario(0, atual)
             Service._validar_conflito_horario(
@@ -207,18 +210,18 @@ class Service:
             )
             horarios.append(atual)
             atual += delta
-
+ 
         for data_horario in horarios:
             Service.horario_inserir(
                 data_horario, False, None, None, id_profissional
             )
-
+ 
         return len(horarios)
-
+ 
     @staticmethod
     def horario_visualizar_minha_agenda(id_profissional):
         return Service.horario_listar_agenda_profissional(id_profissional)
-
+ 
     @staticmethod
     def horario_listar_agenda_profissional(id_profissional):
         horarios = [
@@ -226,7 +229,7 @@ class Service:
             if h.get_id_profissional() == id_profissional
         ]
         return sorted(horarios, key=lambda h: h.get_data())
-
+ 
     @staticmethod
     def horario_visualizar_meus_servicos(id_cliente):
         horarios = [
@@ -234,7 +237,22 @@ class Service:
             if h.get_id_cliente() == id_cliente
         ]
         return sorted(horarios, key=lambda h: h.get_data())
-
+ 
+    @staticmethod
+    def cliente_historico_gastos(id_cliente):
+        # realizado = horário confirmado e com data que já passou
+        agora = datetime.datetime.now()
+        historico = []
+        for horario in Service.horario_visualizar_meus_servicos(id_cliente):
+            if horario.get_confirmado() and horario.get_data() <= agora:
+                servico = Service.servico_listar_id(horario.get_id_servico())
+                profissional = Service.profissional_listar_id(
+                    horario.get_id_profissional()
+                )
+                historico.append((horario, servico, profissional))
+        total = sum(s.get_valor() for _, s, _ in historico if s)
+        return historico, total
+ 
     @staticmethod
     def horario_listar_confirmados_hoje():
         hoje = datetime.date.today()
@@ -245,7 +263,7 @@ class Service:
             and h.get_id_cliente() not in [0, None]
         ]
         return sorted(horarios, key=lambda h: h.get_data())
-
+ 
     @staticmethod
     def horario_confirmar_servico(id_profissional):
         horarios = [
@@ -255,7 +273,7 @@ class Service:
             and h.get_id_profissional() == id_profissional
         ]
         return sorted(horarios, key=lambda h: h.get_data())
-
+ 
     @staticmethod
     def atendimento_inserir(
         data, queixa_principal, historico_saude,
@@ -266,15 +284,15 @@ class Service:
             avaliacao, prescricao, id_horario
         )
         AtendimentoDAO().inserir(obj)
-
+ 
     @staticmethod
     def atendimento_listar():
         return AtendimentoDAO().listar()
-
+ 
     @staticmethod
     def atendimento_listar_id(id):
         return AtendimentoDAO().listar_id(id)
-
+ 
     @staticmethod
     def atendimento_atualizar(
         id, data, queixa_principal, historico_saude,
@@ -285,38 +303,41 @@ class Service:
             avaliacao, prescricao, id_horario
         )
         AtendimentoDAO().atualizar(obj)
-
+ 
     @staticmethod
     def atendimento_excluir(id):
         AtendimentoDAO().excluir(id)
-
+ 
     @staticmethod
-    def profissional_inserir(nome, email, especialidade, senha):
-        profissional = Profissional(0, nome, email, especialidade, senha)
+    def profissional_inserir(nome, email, especialidade, senha, foto=None):
+        profissional = Profissional(0, nome, email, especialidade, senha, foto)
         Service._validar_email_profissional(profissional.get_email())
         ProfissionalDAO().inserir(profissional)
-
+ 
     @staticmethod
     def cliente_alterar_senha(id, nova_senha):
         cliente = Service.cliente_listar_id(id)
         if cliente:
             cliente.set_senha(nova_senha)
             ClienteDAO().atualizar(cliente)
-
+ 
     @staticmethod
     def profissional_listar():
         return ProfissionalDAO().listar()
-
+ 
     @staticmethod
     def profissional_listar_id(id):
         return ProfissionalDAO().listar_id(id)
-
+ 
     @staticmethod
-    def profissional_atualizar(id, nome, email, especialidade, senha):
-        profissional = Profissional(id, nome, email, especialidade, senha)
+    def profissional_atualizar(id, nome, email, especialidade, senha, foto=None):
+        if foto is None:  # sem foto nova: mantém a atual
+            atual = Service.profissional_listar_id(id)
+            foto = atual.get_foto() if atual else None
+        profissional = Profissional(id, nome, email, especialidade, senha, foto)
         Service._validar_email_profissional(profissional.get_email(), id)
         ProfissionalDAO().atualizar(profissional)
-
+ 
     @staticmethod
     def profissional_excluir(id):
         if any(
@@ -327,20 +348,20 @@ class Service:
                 "Não é possível excluir um profissional com horário cadastrado."
             )
         ProfissionalDAO().excluir(id)
-
+ 
     @staticmethod
     def _validar_email_profissional(email, profissional_id=None):
         email_normalizado = email.strip().casefold()
-
+ 
         if email_normalizado == "admin":
             raise ValueError("O e-mail 'admin' é reservado ao administrador.")
-
+ 
         if any(
             cliente.get_email().strip().casefold() == email_normalizado
             for cliente in Service.cliente_listar()
         ):
             raise ValueError("Já existe um cliente com este e-mail.")
-
+ 
         if any(
             profissional.get_id() != profissional_id
             and profissional.get_email().strip().casefold()
@@ -348,7 +369,7 @@ class Service:
             for profissional in Service.profissional_listar()
         ):
             raise ValueError("Já existe um profissional com este e-mail.")
-
+ 
     @staticmethod
     def profissional_autenticar(email, senha):
         for profissional in Service.profissional_listar():
