@@ -1,8 +1,6 @@
 import json
-
-from dao_json import DAO
+from dao_json.DAO import DAO
 from model.servico import Servico
-
 
 class ServicoDAO(DAO):
     def abrir(self):
