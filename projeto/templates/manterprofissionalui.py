@@ -26,11 +26,23 @@ class ManterProfissionalUI:
         email = st.text_input("Informe o e-mail")
         especialidade = st.text_input("Informe a especialidade")
         senha = st.text_input("Informe a senha", type="password")
+        arquivo_foto = st.file_uploader(
+            "Foto do profissional",
+            type=["jpg", "jpeg", "png", "webp"],
+            key="novo_profissional_foto",
+        )
         if st.button("Inserir"):
-            Service.profissional_inserir(nome, email, especialidade, senha)
-            st.success("Profissional inserido com sucesso")
-            time.sleep(2)
-            st.rerun()
+            try:
+                foto = arquivo_foto.getvalue() if arquivo_foto else None
+                Service.profissional_inserir(
+                    nome, email, especialidade, senha, foto
+                )
+            except ValueError as exc:
+                st.error(str(exc))
+            else:
+                st.success("Profissional inserido com sucesso")
+                time.sleep(2)
+                st.rerun()
 
     def atualizar():
         profissionais = Service.profissional_listar()
@@ -41,13 +53,31 @@ class ManterProfissionalUI:
             email = st.text_input("Informe o novo email", op.get_email())
             especialidade = st.text_input("Informe a nova especialidade", op.get_especialidade())
             senha = st.text_input("Nova senha", op.get_senha(), type="password")
+            if op.get_foto():
+                st.image(op.get_foto(), width=150)
+            arquivo_foto = st.file_uploader(
+                "Nova foto do profissional",
+                type=["jpg", "jpeg", "png", "webp"],
+                key=f"profissional_foto_{op.get_id()}",
+            )
 
             if st.button("Atualizar"):
                 id = op.get_id()
-                Service.profissional_atualizar(id, nome, email, especialidade, senha)
-                st.success("Profissional atualizado com sucesso")
-                time.sleep(2)
-                st.rerun()
+                try:
+                    Service.profissional_atualizar(
+                        id,
+                        nome,
+                        email,
+                        especialidade,
+                        senha,
+                        arquivo_foto.getvalue() if arquivo_foto else None,
+                    )
+                except ValueError as exc:
+                    st.error(str(exc))
+                else:
+                    st.success("Profissional atualizado com sucesso")
+                    time.sleep(2)
+                    st.rerun()
 
     def excluir():
         profissionais = Service.profissional_listar()
@@ -56,8 +86,11 @@ class ManterProfissionalUI:
             op = st.selectbox("Exclusão de Profissionais", profissionais)
             if st.button("Excluir"):
                 id = op.get_id()
-                Service.profissional_excluir(id)
-                st.success("Profissional excluído com sucesso")
-                time.sleep(2)
-                st.rerun()
-                
+                try:
+                    Service.profissional_excluir(id)
+                except ValueError as exc:
+                    st.error(str(exc))
+                else:
+                    st.success("Profissional excluído com sucesso")
+                    time.sleep(2)
+                    st.rerun()
