@@ -3,6 +3,7 @@ import pandas as pd
 import time
 
 from service import Service
+from templates.fotoutil import foto_para_url
 
 
 class ManterClienteUI:
@@ -37,16 +38,16 @@ class ManterClienteUI:
             lista_dict = []
 
             for obj in clientes:
-                lista_dict.append(
-                    {
-                        chave: valor
-                        for chave, valor in obj.to_json().items()
-                        if chave != "foto"
-                    }
-                )
+                dados = {
+                    chave: valor
+                    for chave, valor in obj.to_json().items()
+                    if chave != "foto"
+                }
+                dados["foto"] = foto_para_url(obj.get_foto())
+                lista_dict.append(dados)
 
             df = pd.DataFrame(lista_dict)
-            st.dataframe(df)
+            st.dataframe(df, column_config={"foto": st.column_config.ImageColumn("Foto")})
 
     @staticmethod
     def inserir():

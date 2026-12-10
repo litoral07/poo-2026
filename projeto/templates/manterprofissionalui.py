@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 import time
 from service import Service
+from templates.fotoutil import foto_para_url
 
 class ManterProfissionalUI:
     def main():
@@ -17,9 +18,12 @@ class ManterProfissionalUI:
         if len(profissionais) == 0: st.write("Nenhum profissional cadastrado")
         else:
             list_dic = []
-            for obj in profissionais: list_dic.append(obj.to_dict())
+            for obj in profissionais:
+                dados = obj.to_dict()
+                dados["foto"] = foto_para_url(obj.get_foto())
+                list_dic.append(dados)
             df = pd.DataFrame(list_dic)
-            st.dataframe(df)
+            st.dataframe(df, column_config={"foto": st.column_config.ImageColumn("Foto")})
 
     def inserir():
         nome = st.text_input("Informe o nome")
