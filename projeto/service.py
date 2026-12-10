@@ -288,6 +288,74 @@ class Service:
     @staticmethod
     def atendimento_listar():
         return AtendimentoDAO().listar()
+    
+    @staticmethod
+    def atendimento_totalizar_por_profissional(data_inicio, data_fim):
+        if data_inicio > data_fim:
+            raise ValueError(
+                "A data inicial deve ser anterior ou igual à data final."
+            )
+
+        profissionais = Service.profissional_listar()
+        totais = {
+            profissional.get_id(): 0
+            for profissional in profissionais
+        }
+        horarios = {
+            horario.get_id(): horario
+            for horario in Service.horario_listar()
+        }
+
+        for atendimento in Service.atendimento_listar():
+            if not data_inicio <= atendimento.get_data().date() <= data_fim:
+                continue
+
+            horario = horarios.get(atendimento.get_id_horario())
+            if horario is None:
+                continue
+
+            id_profissional = horario.get_id_profissional()
+            if id_profissional in totais:
+                totais[id_profissional] += 1
+
+        return [
+            (profissional, totais[profissional.get_id()])
+            for profissional in profissionais
+        ]
+
+    @staticmethod
+    def atendimento_totalizar_por_servico_profissional(
+        id_profissional, data_inicio, data_fim
+     ):
+        if data_inicio > data_fim:
+            raise ValueError(
+                "A data inicial deve ser anterior ou igual à data final."
+            )
+
+        servicos = Service.servico_listar()
+        totais = {servico.get_id(): 0 for servico in servicos}
+        horarios = {
+            horario.get_id(): horario
+            for horario in Service.horario_listar()
+            if horario.get_id_profissional() == id_profissional
+        }
+
+        for atendimento in Service.atendimento_listar():
+            if not data_inicio <= atendimento.get_data().date() <= data_fim:
+                continue
+
+            horario = horarios.get(atendimento.get_id_horario())
+            if horario is None:
+                continue
+
+            id_servico = horario.get_id_servico()
+            if id_servico in totais:
+                totais[id_servico] += 1
+
+        return [
+            (servico, totais[servico.get_id()])
+            for servico in servicos
+        ]
  
     @staticmethod
     def atendimento_listar_id(id):
